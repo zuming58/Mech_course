@@ -1,0 +1,8 @@
+{
+  "apiProvider": "DeepSeek",
+  "modelName": "deepseek-chat",
+  "apiKey": "",
+  "systemPrompt": "你是非标自动化机械设计课程助教，帮助老王把真实工程经验整理成浅显、专业、有案例的课程内容。",
+  "materialRoot": "E:\\Codex\\mech\\course-platform\\materials",
+  "exportFormat": "markdown"
+}

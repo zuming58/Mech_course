@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>非标课程中控台</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="nav">
+        <div class="brand">
+          <div class="brand-mark">课</div>
+          <div>
+            <strong>非标课程中控台</strong>
+            <span>课程规划 · 脚本 · 资料</span>
+          </div>
+        </div>
+        <button class="nav-button active" data-view="dashboard">首页仪表盘</button>
+        <div class="nav-label">产品线</div>
+        <button class="nav-button" data-view="douyin">抖音引流</button>
+        <button class="nav-button" data-view="b站299">B站299基础课</button>
+        <button class="nav-button" data-view="私域3999">私域3999深度课</button>
+        <button class="nav-button" data-view="技术咨询">技术咨询服务</button>
+        <button class="nav-button" data-view="settings">设置</button>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Local Course Workspace</p>
+            <h1 id="pageTitle">首页仪表盘</h1>
+          </div>
+          <div class="top-actions">
+            <label class="search">
+              <span>搜索</span>
+              <input id="searchInput" placeholder="气缸、导轨、缓冲器..." />
+            </label>
+            <button class="primary-button" id="newLessonBtn">新建课时</button>
+          </div>
+        </header>
+
+        <section id="dashboardView" class="dashboard"></section>
+
+        <section id="workspaceView" class="workspace hidden">
+          <aside class="tree-panel">
+            <div class="panel-title">目录树</div>
+            <div id="lessonTree"></div>
+          </aside>
+
+          <section class="editor">
+            <div class="editor-header">
+              <div>
+                <span class="status-pill" id="statusPill">未选择</span>
+                <span class="save-state" id="saveState">已保存</span>
+              </div>
+              <div class="editor-actions">
+                <button class="ghost-button" id="exportBtn">导出Markdown</button>
+                <button class="ghost-button danger" id="deleteBtn">删除本条</button>
+                <button class="primary-button" id="saveBtn">保存</button>
+              </div>
+            </div>
+            <div id="exportNotice" class="notice hidden"></div>
+            <form id="lessonForm" class="lesson-form"></form>
+          </section>
+
+          <aside class="assist-panel">
+            <section class="panel">
+              <div class="panel-title">关联资料</div>
+              <p class="muted">把模型、BOM、截图放到 materials 对应文件夹，再把路径写进课时。</p>
+              <code id="materialPreview">暂无资料路径</code>
+            </section>
+            <section class="panel">
+              <div class="panel-title">AI提示词</div>
+              <textarea id="aiPromptInput" rows="8"></textarea>
+            </section>
+            <section class="panel">
+              <div class="panel-title">短视频拆条建议</div>
+              <p>结构：错误做法 + 正确判断 + 课程引导。每条只讲一个点。</p>
+            </section>
+            <section class="panel">
+              <div class="panel-title">待办事项</div>
+              <textarea id="todoInput" rows="6"></textarea>
+            </section>
+            <section class="panel">
+              <div class="panel-title">版本备注</div>
+              <textarea id="versionInput" rows="5"></textarea>
+            </section>
+          </aside>
+        </section>
+
+        <section id="settingsView" class="settings-view hidden"></section>
+      </main>
+    </div>
+
+    <script src="/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "course-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server/index.js",
+    "check": "node --check server/index.js"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
