@@ -10,6 +10,7 @@ const rootDir = path.resolve(__dirname, '..');
 const appDir = path.join(rootDir, 'app');
 const dataDir = path.join(rootDir, 'data');
 const exportsDir = path.join(rootDir, 'exports');
+const researchDir = path.join(rootDir, 'research');
 const port = 8787;
 
 const files = {
@@ -102,6 +103,11 @@ async function route(request, response) {
     return;
   }
 
+  if (request.method === 'GET' && pathname === '/api/research/outlines') {
+    sendJson(response, 200, await readResearchOutlines());
+    return;
+  }
+
   if (request.method === 'PUT' && pathname === '/api/settings') {
     const settings = await readBody(request);
     await writeJson(files.settings, settings || {});
@@ -165,6 +171,55 @@ async function readJson(filePath, fallback) {
 async function writeJson(filePath, data) {
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   await fs.writeFile(filePath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+}
+
+async function readResearchOutlines() {
+  const outlineDir = path.join(researchDir, 'outline_screening');
+  const files = [
+    { batch: 'Batch1', filePath: path.join(outlineDir, 'competitor_outline_screening_batch1.json') },
+    { batch: 'Batch2', filePath: path.join(outlineDir, 'competitor_outline_screening_batch2.json') }
+  ];
+
+  const batches = [];
+  for (const item of files) {
+    const entries = await readJson(item.filePath, []);
+    batches.push({
+      batch: item.batch,
+      count: entries.length,
+      sourcePath: item.filePath,
+      entries: entries.map((entry, index) => normalizeResearchEntry(entry, item.batch, index))
+    });
+  }
+
+  return {
+    updatedAt: new Date().toISOString(),
+    total: batches.reduce((sum, item) => sum + item.count, 0),
+    batches
+  };
+}
+
+function normalizeResearchEntry(entry, batch, index) {
+  return {
+    id: String(entry.key || `${batch}-${index + 1}`),
+    batch,
+    platform: String(entry.platform || ''),
+    title: String(entry.title || ''),
+    author: String(entry.author || ''),
+    url: String(entry.url || ''),
+    publishTime: String(entry.publish_time || ''),
+    duration: String(entry.duration || ''),
+    parts: String(entry.parts || ''),
+    stats: entry.stats || {},
+    recommendedFor: Array.isArray(entry.recommended_for) ? entry.recommended_for : [],
+    visibleOutline: Array.isArray(entry.visible_outline) ? entry.visible_outline : [],
+    sellingPoints: Array.isArray(entry.selling_points) ? entry.selling_points : [],
+    commentSignals: Array.isArray(entry.comment_signals) ? entry.comment_signals : [],
+    referenceValue: String(entry.reference_value || ''),
+    risks: Array.isArray(entry.risks) ? entry.risks : [],
+    nextAction: String(entry.next_action || ''),
+    rawDescription: String(entry.raw_description || ''),
+    commentsSample: Array.isArray(entry.comments_sample) ? entry.comments_sample : []
+  };
 }
 
 function normalizeLesson(input) {

@@ -13,9 +13,12 @@ let products = [];
 let lessons = [];
 let prompts = [];
 let settings = {};
+let researchOutlines = { total: 0, batches: [] };
 let activeView = 'dashboard';
 let activeProduct = 'b站299';
 let selectedLessonId = '';
+let selectedResearchId = '';
+let researchBatchFilter = 'all';
 let draft = null;
 let dirty = false;
 
@@ -28,11 +31,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function loadAll() {
-  [products, lessons, prompts, settings] = await Promise.all([
+  [products, lessons, prompts, settings, researchOutlines] = await Promise.all([
     apiGet('/products'),
     apiGet('/lessons'),
     apiGet('/prompts'),
-    apiGet('/settings')
+    apiGet('/settings'),
+    apiGet('/research/outlines')
   ]);
 }
 
@@ -68,9 +72,17 @@ function render() {
   el('dashboardView').classList.toggle('hidden', activeView !== 'dashboard');
   el('workspaceView').classList.toggle('hidden', !PRODUCT_LABELS[activeView]);
   el('settingsView').classList.toggle('hidden', activeView !== 'settings');
-  el('pageTitle').textContent = activeView === 'dashboard' ? '首页仪表盘' : activeView === 'settings' ? '设置' : PRODUCT_LABELS[activeProduct];
+  el('researchView').classList.toggle('hidden', activeView !== 'research');
+  el('pageTitle').textContent = activeView === 'dashboard'
+    ? '首页仪表盘'
+    : activeView === 'settings'
+      ? '设置'
+      : activeView === 'research'
+        ? '竞品调研'
+        : PRODUCT_LABELS[activeProduct];
 
   if (activeView === 'dashboard') renderDashboard();
+  if (activeView === 'research') renderResearch();
   if (PRODUCT_LABELS[activeView]) {
     ensureSelectedLesson();
     renderTree();
@@ -84,6 +96,125 @@ function ensureSelectedLesson() {
   if (draft && draft.productId === activeProduct) return;
   const first = lessons.find((lesson) => lesson.productId === activeProduct);
   if (first) selectLesson(first.id, false);
+}
+
+function renderResearch() {
+  const entries = getResearchEntries();
+  if (!selectedResearchId && entries.length) selectedResearchId = entries[0].id;
+  const selected = entries.find((entry) => entry.id === selectedResearchId) || entries[0];
+  const batches = ['all', ...researchOutlines.batches.map((batch) => batch.batch)];
+  const batchOptions = batches.map((batch) => `
+    <button class="filter-chip ${researchBatchFilter === batch ? 'active' : ''}" data-batch="${batch}">
+      ${batch === 'all' ? '全部' : batch}
+    </button>
+  `).join('');
+
+  el('researchView').innerHTML = `
+    <div class="research-layout">
+      <aside class="research-list-panel">
+        <div class="panel-title">竞品筛选</div>
+        <div class="filter-row">${batchOptions}</div>
+        <p class="muted">已内置 ${researchOutlines.total || entries.length} 个竞品样本。顶部搜索可查气缸、299、引流、工程体系、资料流等关键词。</p>
+        <div class="research-list">
+          ${entries.map((entry) => researchCard(entry)).join('') || '<p class="muted">没有匹配的竞品。</p>'}
+        </div>
+      </aside>
+      <section class="research-detail">
+        ${selected ? researchDetail(selected) : '<p class="muted">请选择一个竞品。</p>'}
+      </section>
+    </div>
+  `;
+
+  el('researchView').querySelectorAll('[data-batch]').forEach((button) => {
+    button.addEventListener('click', () => {
+      researchBatchFilter = button.dataset.batch;
+      selectedResearchId = '';
+      renderResearch();
+    });
+  });
+  el('researchView').querySelectorAll('[data-research]').forEach((button) => {
+    button.addEventListener('click', () => {
+      selectedResearchId = button.dataset.research;
+      renderResearch();
+    });
+  });
+}
+
+function getResearchEntries() {
+  const query = el('searchInput').value.trim().toLowerCase();
+  return researchOutlines.batches
+    .flatMap((batch) => batch.entries || [])
+    .filter((entry) => researchBatchFilter === 'all' || entry.batch === researchBatchFilter)
+    .filter((entry) => !query || JSON.stringify(entry).toLowerCase().includes(query))
+    .sort((a, b) => Number(b.stats?.favorite || 0) - Number(a.stats?.favorite || 0));
+}
+
+function researchCard(entry) {
+  const tags = [...entry.recommendedFor, entry.batch].slice(0, 3);
+  return `
+    <button class="research-card ${entry.id === selectedResearchId ? 'active' : ''}" data-research="${escapeAttr(entry.id)}">
+      <strong>${escapeHtml(entry.author || '未知账号')}</strong>
+      <span>${escapeHtml(entry.title || '未命名竞品')}</span>
+      <div class="tag-row">${tags.map((tag) => `<em>${escapeHtml(tag)}</em>`).join('')}</div>
+      <small>播放 ${escapeHtml(entry.stats?.view || '-')} · 收藏 ${escapeHtml(entry.stats?.favorite || '-')} · 分P ${escapeHtml(entry.parts || '-')}</small>
+    </button>
+  `;
+}
+
+function researchDetail(entry) {
+  return `
+    <div class="research-detail-header">
+      <div>
+        <span class="status-pill">${escapeHtml(entry.batch)}</span>
+        <h2>${escapeHtml(entry.author || '未知账号')}</h2>
+        <p>${escapeHtml(entry.title || '')}</p>
+      </div>
+      <a class="ghost-link" href="${escapeAttr(entry.url)}" target="_blank" rel="noreferrer">打开原视频</a>
+    </div>
+    <div class="research-stats">
+      ${researchStat('播放', entry.stats?.view)}
+      ${researchStat('收藏', entry.stats?.favorite)}
+      ${researchStat('评论', entry.stats?.reply)}
+      ${researchStat('分P', entry.parts)}
+      ${researchStat('时长', entry.duration)}
+      ${researchStat('发布时间', entry.publishTime)}
+    </div>
+    <div class="research-sections">
+      ${researchSection('适合参考', entry.recommendedFor)}
+      ${researchSection('可见大纲 / 主题', entry.visibleOutline)}
+      ${researchSection('卖点与包装', entry.sellingPoints)}
+      ${researchSection('评论区信号', entry.commentSignals)}
+      ${researchTextSection('参考价值', entry.referenceValue)}
+      ${researchSection('风险 / 不建议照搬', entry.risks)}
+      ${researchTextSection('下一步动作', entry.nextAction)}
+      ${researchSection('评论样本', entry.commentsSample)}
+      ${researchTextSection('简介原文线索', entry.rawDescription)}
+    </div>
+  `;
+}
+
+function researchStat(label, value) {
+  return `<div><span>${label}</span><strong>${escapeHtml(value || '-')}</strong></div>`;
+}
+
+function researchSection(title, items) {
+  if (!items || !items.length) return '';
+  return `
+    <section class="panel">
+      <div class="panel-title">${title}</div>
+      <div class="tag-row loose">${items.map((item) => `<em>${escapeHtml(item)}</em>`).join('')}</div>
+    </section>
+  `;
+}
+
+function researchTextSection(title, text) {
+  if (!text) return '';
+  return `
+    <section class="panel">
+      <div class="panel-title">${title}</div>
+      <p>${escapeHtml(text)}</p>
+    </section>
+  `;
 }
 
 function renderDashboard() {
